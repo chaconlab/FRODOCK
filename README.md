@@ -5,6 +5,116 @@ FRODOCK (Fast Rotational DOCKing) generates very efficiently many potential pred
 - J.I. Garzón, J.R. Lopéz-Blanco, C. Pons, J. Kovacs, R. Abagyan, J. Fernández-Recio, P. Chacón (2009) FRODOCK: a new approach for fast rotational protein-protein docking Bioinformatics, 25, 2544-2551 <a href="http://www.ncbi.nlm.nih.gov/pubmed/19620099?itool=EntrezSystem2.PEntrez.Pubmed.Pubmed_ResultsPanel.Pubmed_RVDocSum&amp;ordinalpos=1"><img src="images/publications/pubmed.jpg" alt="" align="top" border="0" /></a><a href="httpd://chaconlab.org/PDF/bioinf2009.pdf"> <img src="images/publications/acrobaticon4.gif" alt="" border="0" /></a>
 - E. Ramírez-Aportela, J.R. López-Blanco, P. Chacon (2016). FRODOCK 2.0: Fast Protein-Protein docking server. Bioinformatics 2016 32 (15), 2386-8 <a href="https://doi.org/10.1093/bioinformatics/btw141"><img src="http://chaconlab.org/images/publications/pubmed.jpg" alt="" align="top" border="0" /></a><a href="http://chaconlab.org/PDF/bioinf2016.pdf"> <img src="http://chaconlab.org/images/publications/acrobaticon4.gif" alt="" border="0" /></a>
 
+## BUILDING (CMake)
+
+The build is a plain CMake project (the old Eclipse CDT `Release_*` makefile
+directories and `.cproject`/`.project` files have been removed; if you have an
+old checkout, delete those directories before building).
+
+Requirements: CMake >= 3.16, g++ (or Intel oneAPI `icpx`), and for the GNU
+builds the FFTW3 single-precision development files (`libfftw3-dev` on
+Ubuntu/Debian: provides `fftw3.h` and `libfftw3f`; the Intel build uses MKL
+instead).
+
+```
+> ./compile_frodock.sh                # GNU, sequential (what run_frodock.sh uses)
+> ./compile_frodock.sh --mpi          # also builds the MPI products
+> ./compile_frodock.sh --intel        # Intel icpx + MKL variant
+> ./compile_frodock.sh --fftw DIR     # point at a custom libfftw3f install
+> ./compile_frodock.sh --env-flags    # honour CXXFLAGS/LDFLAGS from the environment
+> ./compile_frodock.sh --extra-cxxflags "FLAGS"   # explicit extra compile flags
+> ./clean_frodock.sh                  # remove build tree and built programs
+```
+
+or drive CMake directly:
+
+```
+> cmake -S . -B build                          # GNU, Release (default)
+> cmake --build build -j                       # programs land in ./bin
+> cmake -S . -B build-mpi   -DFRODOCK_MPI=ON   # + frodock_mpi_gcc, frodockgrid_mpi_gcc
+> cmake -S . -B build-intel -DFRODOCK_INTEL=ON # icpx/MKL, unsuffixed names
+```
+
+CMake options: `FRODOCK_MPI` (OFF), `FRODOCK_INTEL` (OFF),
+`FRODOCK_USE_ENV_FLAGS` (OFF).
+**Conda hazard:** `FRODOCK_USE_ENV_FLAGS` stays OFF on purpose - an active
+conda environment exports `CXXFLAGS`/`LDFLAGS` (e.g. `-march=nocona`,
+`-rpath ...`) without the user intending to change the build, and flags like
+`-march=native` change numerical output. Environment flags are used only when
+you ask explicitly (`-DFRODOCK_USE_ENV_FLAGS=ON`, or the wrapper's
+`--env-flags` / `--extra-cxxflags`).
+Static libraries are written to `<build>/lib`; the programs keep their old
+names and location: `bin/frodock_gcc`, `bin/frodockgrid_gcc`,
+`bin/frodockonstraints_gcc`, `bin/frodockcluster_gcc`, `bin/frodockview_gcc`,
+`bin/frodockcheck_gcc`, `bin/pdb2vol_gcc`, `bin/pdbtool_gcc`, `bin/rmsd_gcc`
+(no `_gcc` suffix with `--intel`; `--mpi` adds `frodock_mpi_gcc` and
+`frodockgrid_mpi_gcc`). The build writes these into the tracked `bin/`
+directory: `bin/frodock_gcc` is a tracked upstream binary and gets replaced by
+your local build (`git diff`/`git checkout` it if you want the shipped one
+back; whether to commit the rebuilt one is the repo owner's call).
+
+glibc note (`_FORTIFY_SOURCE`): this build never adds `-U_FORTIFY_SOURCE`.
+Every module is compiled with exactly the flags its old Eclipse `subdir.mk`
+used, which means `libpdb` is the one pdb library built *with* glibc's
+fortified string checks - as it always was, and as it is safe to be now. Two
+independent one-byte overflows used to make that abort on glibc >= 2.35, and
+both are fixed in the source:
+
+* The `Element` constructor (`src/libpdb/include/Atomo.h`, run from the static
+  table in `Atomo.cpp`) copied 2-character element symbols such as `"CA"` plus
+  their NUL into the 2-byte `Element::sym`, aborting `frodock`, `frodockgrid`
+  and `pdb2vol` during static init, before `main`. `Element::sym` is now
+  `char[3]`, which also removes the latent `strcmp` read-overrun in the
+  `getElement(char sym[3])` overload. `sizeof(Element)` stays 60 and no field
+  offset moves.
+* `aa_iupac2pqr()` copied 5-character literals into the 5-byte `atom_name` of
+  `src/libpdb/include/ResIni.h` at five places in `ResIni.cpp` (16516, 16522,
+  16531, 21772, 21773). It is reached from `Macromolecule::createELE`, i.e.
+  from `frodockgrid -m 1`, which is stage 2 of `test_1MLC/run_test_1MLC.sh` and
+  of `run_frodock.sh`. `atom_name` is now `char[6]`; `sizeof(t_aa_atom_p)`
+  stays 80 and `offsetof(charge)` stays 8.
+
+To re-check either without a full build, take that file's line from
+`compile_commands.json` and swap `-U_FORTIFY_SOURCE` for
+`-D_FORTIFY_SOURCE=3`. Note that gcc folds a constant-source `strcpy` into
+`__memcpy_chk`, so the diagnostic reads `-Wstringop-overflow:
+__builtin___memcpy_chk writing 6 bytes into a region of size 5` and the runtime
+symbol is `__memcpy_chk` -> `__chk_fail`, **not** `__strcpy_chk`.
+
+Output equivalence: the `test_1MLC` pipeline under this build is byte-identical
+to the old Eclipse makefile build **with `-U_FORTIFY_SOURCE` applied to
+`libpdb`** (`dock.dat` md5 `f6541388977d10c4096cd2f99220a397`, all 20 run
+outputs matching). The qualifier matters: a *pristine* old Eclipse build
+cannot produce that reference at all on a modern system, because its own
+`libpdb/Release_gcc` is fortified and dies at startup - the `test_1MLC/grid1.log`
+left behind by such a build is just `*** buffer overflow detected ***`. So this
+is equivalence to the old build's arithmetic, not to the old build's ability to
+run.
+
+### Undocumented `frodockgrid --nc` value
+
+`frodockgrid --nc` selects the hydrogen-naming convention. Its help text lists
+only `0: iupac (default)` and `1: pdb`, but the parser also accepts **`--nc 2`**,
+which sets `conv=sybil` (`src/frodockgrid/frodockgrid.cpp:111`); that value
+flows through `init_aminoacids()` into `change_H_names(sybil)`
+(`src/libpdb/ResIni.cpp:20991`), i.e. it selects Sybil atom naming rather than
+the iupac or pdb convention. Any value other than 0/1/2 falls back to `pdb`
+with a warning. The behaviour is unchanged and `--nc 2` is not rejected - it is
+simply not advertised by `--help`.
+
+### Testing
+
+Run the shipped sequential pipeline test from the repo root (the scripts
+default to MPI; this overrides that without editing them):
+
+```
+> sed 's/^mpi="_mpi"/mpi=""/' test_1MLC/run_test_1MLC.sh | bash   # ~30-40 min
+> sed 's/^mpi="_mpi"/mpi=""/' test_1WEJ/run_test_1WEJ.sh | bash
+```
+
+`run_frodock.sh <receptor.pdb> <ligand.pdb> [nproc]` runs the same pipeline
+for your own inputs.
+
 ## USAGE
 The docking process will be carried out in four consecutive steps:
 

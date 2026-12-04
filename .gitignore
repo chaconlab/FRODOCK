@@ -1,0 +1,20 @@
+# CMake build trees (the old Eclipse Release_* dirs are gone)
+build/
+build-*/
+
+# Program outputs linked into bin/ by the build (the old Eclipse makefiles
+# wrote the same names here). Already-tracked files (bin/frodock_gcc,
+# bin/soap.bin) stay tracked and show as modified when rebuilt.
+bin/*_gcc
+bin/frodock
+bin/frodock_mpi
+bin/frodockgrid
+bin/frodockgrid_mpi
+bin/frodockonstraints
+bin/frodockcluster
+bin/frodockview
+bin/frodockcheck
+bin/pdb2vol
+bin/pdbtool
+bin/rmsd
+bin/frodrugview
