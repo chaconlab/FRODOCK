@@ -79,7 +79,7 @@ void angle_bk(double *a1, double *a2, double *b1, double *b2, double & ang);
 typedef struct {
 public:
 
-  char atom_name[5];
+  char atom_name[6]; // some atom names are 5 characters (" H2  "), so the NUL needs the 6th byte
   float charge;  // [natoms]
   int fullatom_type;   //  [natoms]
   int nbonded_neighbors; // number of bonded atoms per atom (intra residue bonding)
