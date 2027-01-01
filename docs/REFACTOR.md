@@ -39,8 +39,8 @@ tree; the `cleanup` branch was deleted with the squash of 2027-01-01.
 | `src/pdb`, `src/rmsd` | stayed | FRODOCK's `pdb.cpp` and `rmsd.cpp` differ from the `apps/pdb` and `apps/rmsd` that chaconlib provides for the other families, so they were not merged |
 | `frodrugview` | stayed | the chaconlib design rules keep a program with the family that owns its input format |
 
-`compile_frodock.sh` and `clean_frodock.sh` stayed, rewritten to drive CMake
-instead of the makefiles.
+`compile_frodock.sh` and `clean_frodock.sh` stayed at first, rewritten to drive CMake
+instead of the makefiles; on 2027-01-02 they were deleted, and CMake is the only build.
 
 ## Build system
 
@@ -79,7 +79,7 @@ Options, and the rules that protect the numbers:
 
 | Option | Default | Protects |
 |---|---|---|
-| `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the root `CMakeLists.txt` unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where it has an effect: `project()` reads them during compiler detection. An active conda environment exports `-march=nocona` and `-rpath` without the user asking, and a flag like `-march=native` changes numerical output. The wrapper exposes it as `--env-flags` and never enables it from the environment |
+| `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the root `CMakeLists.txt` unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where it has an effect: `project()` reads them during compiler detection. An active conda environment exports `-march=nocona` and `-rpath` without the user asking, and a flag like `-march=native` changes numerical output. Nothing turns it on from the environment: it has to be passed on the command line |
 | `FRODOCK_INTEL` | `OFF` | Selects `icpx` with `find_program` **before** `project()`, then asserts after `project()` that `CMAKE_CXX_COMPILER_ID` is `IntelLLVM`. Without the second check, `-DFRODOCK_INTEL=ON` together with a pre-set `-DCMAKE_CXX_COMPILER=/usr/bin/c++` would configure cleanly, print the Intel toolchain and apply Intel-only flags to a g++ compile. The Intel flavor compiles `libbessel` with `-fp-model=precise`: without it icpx gets the Legendre functions wrong and `frodock` returns wrong poses |
 | `FRODOCK_MPI` | `OFF` | Adds the `MPI_RELEASE` definition and the MPI products, as the old `Release_MPI_*` configurations did |
 | `FRODOCK_CHACONLIB_TAG` | `f0ca4f4` | The chaconlib commit the build fetches. `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>` uses a local checkout instead |
@@ -88,12 +88,12 @@ Options, and the rules that protect the numbers:
 `libfftw3f`, the Intel build takes the header from `$MKLROOT/include/fftw` and
 links MKL instead.
 
-The wrappers keep their old entry points. `compile_frodock.sh` maps
+Until 2027-01-02 two wrappers kept the old entry points: `compile_frodock.sh` mapped
 `--mpi`/`--intel`/`--fftw`/`--env-flags`/`--extra-cxxflags`/`--build-dir`/`--clean`
-onto the CMake options and requires `--env-flags` or `--extra-cxxflags` explicitly,
-so an exported `CXXFLAGS` can never reach the compiler by accident.
-`clean_frodock.sh` removes the build tree and the programs in `bin/`, and keeps
-`bin/soap.bin`.
+onto the CMake options, and `clean_frodock.sh` removed the build tree and the programs in
+`bin/`. Both were deleted: the options are set on the `cmake` command line, and
+`FRODOCK_USE_ENV_FLAGS` still has to be turned on explicitly, so an exported `CXXFLAGS`
+can never reach the compiler by accident.
 
 ## Code changes
 

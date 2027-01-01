@@ -44,16 +44,14 @@ chaconlib, the source of every library and of the command-line parser, is fetche
 at configure time at the pinned commit, which needs network access the first time.
 An existing checkout is used with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 
-The old entry point still works and drives the same CMake build:
+CMake is the only build; the variants are configure options (see Build options):
 
 ```bash
-./compile_frodock.sh                # GNU, sequential (what run_frodock.sh uses)
-./compile_frodock.sh --mpi          # also builds the MPI products
-./compile_frodock.sh --intel        # Intel icpx + MKL variant
-./compile_frodock.sh --fftw DIR     # point at a custom libfftw3f install
-./compile_frodock.sh --env-flags    # honour CXXFLAGS/LDFLAGS from the environment
-./compile_frodock.sh --extra-cxxflags "FLAGS"   # explicit extra compile flags
-./clean_frodock.sh                  # remove build tree and built programs
+cmake -S . -B build -DFRODOCK_MPI=ON          # also the MPI products
+cmake -S . -B build -DFRODOCK_INTEL=ON        # Intel icpx + MKL variant
+cmake -S . -B build -DFFTW3F_ROOT=DIR         # a custom libfftw3f install
+cmake -S . -B build -DFRODOCK_USE_ENV_FLAGS=ON   # honour CXXFLAGS/LDFLAGS from the environment
+rm -rf build                                  # clean: remove the build tree
 ```
 
 ## Requirements
@@ -74,7 +72,7 @@ The old entry point still works and drives the same CMake build:
 |---|---|---|
 | `FRODOCK_MPI` | `OFF` | Also builds `frodock_mpi_gcc` and `frodockgrid_mpi_gcc`, and the MPI variants of `libfrodock` and `libprotprot`, defining `MPI_RELEASE` as the old `Release_MPI_*` configurations did |
 | `FRODOCK_INTEL` | `OFF` | Builds with `icpx` and MKL and drops the `_gcc` suffix (`bin/frodock`, not `bin/frodock_gcc`). `libbessel` is compiled with `-fp-model=precise`; without it icpx gets the Legendre functions wrong and `frodock` returns wrong poses. The compiler picked before `project()` is checked again after it, so `FRODOCK_INTEL=ON` alongside a non-Intel `-DCMAKE_CXX_COMPILER` stops at configure time instead of applying Intel flags to a g++ compile |
-| `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the build unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where that still has an effect. **Conda hazard:** an active conda environment exports `-march=nocona` and `-rpath ...` without the user intending to change the build, and a flag like `-march=native` changes numerical output. Environment flags are used only when asked for, here or through the wrapper's `--env-flags` / `--extra-cxxflags` |
+| `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the build unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where that still has an effect. **Conda hazard:** an active conda environment exports `-march=nocona` and `-rpath ...` without the user intending to change the build, and a flag like `-march=native` changes numerical output. Environment flags are used only when asked for with this option |
 | `FRODOCK_CHACONLIB_TAG` | `f0ca4f4` | The chaconlib commit the build fetches |
 
 Static libraries are written to `<build>/lib`; the programs go to `bin/`, with the
