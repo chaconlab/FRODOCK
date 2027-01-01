@@ -174,7 +174,7 @@ The gate was also shown to fail. Five controls, all outside the repository:
 ## `bin/` and `src/`
 
 All the `bin/*_gcc` were rebuilt from the sources on 2026-12-23 and match the reference. Until then
-`bin/frodockgrid_gcc` was older than commit `271be42` and exited 1 after writing a map with `-m 0`,
+`bin/frodockgrid_gcc` was older than the exit-status fix of 2026-12-09 and exited 1 after writing a map with `-m 0`,
 `-m 1`, `-m 2` or `-m 4`; the reference was already recorded from a build of `src/`, which exits 0.
 
 The hashes depend on the FFTW version. The reference matches FFTW 3.3.11 (conda, `libfftw3f.so.3.7.11`);
@@ -244,8 +244,8 @@ the new hashes are reproducible.
 * **The docking maps use `--gs 2`, not the default 1.0.** `-m 3` on the 3292-atom receptor costs 71 s at
   a 1.0 A voxel and 5.5 s at 2.0 A, which is the whole runtime budget. The default voxel is still covered
   by `grid_modes` and `grid_desolv`, which run at 1.0 A.
-* **`--nt` is not used anywhere.** It is the limited-solution-list option commit `d26e01b` had to fix for
-  a crash; a golden case must not lean on a knob whose own behaviour is in question.
+* **`--nt` is not used anywhere.** It is the limited-solution-list option that had to be fixed for
+  a crash on 2026-12-09; a golden case must not lean on a knob whose own behaviour is in question.
 * **The MPI build is not covered.** `bin/` ships no `_mpi` binaries and `MPI_RELEASE` is compiled out of
   everything here. Note that the shipped `run_test_*.sh` scripts default to `mpi="_mpi"` and would not
   run against this `bin/` as written.

@@ -32,7 +32,7 @@ The differing values are heap garbage, not rounding:
 `PHI`, `PSI`, `OMEGA`, `DISICL` and the secondary-structure columns are stable between runs;
 only the chi columns move.
 
-**Fix.** `Macromolecule::all_dihedrals()` of chaconlib (`f9665b5`) starts its table at zero, so the
+**Fix.** `Macromolecule::all_dihedrals()` of chaconlib (fixed 2026-12-23) starts its table at zero, so the
 chi angles that a residue does not have print 0.000. The defined angles do not change. Two runs now
 give the same file. The option is not in the golden cases yet.
 
