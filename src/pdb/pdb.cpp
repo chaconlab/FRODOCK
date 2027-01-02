@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 #ifdef HAVE_CONFIG_H
+#include <vector>
 #include <config.h>
 #endif
 
@@ -147,7 +148,9 @@ static Macromolecule *select_chain_of( Macromolecule *mol, char chain )
 	Conditions *conds= new Conditions();
 	Condition *cond= new Condition(-1,-1,-1,-1,sel_Ch,sel_Ch,-1,-1,-1,-1);
 	conds->add(cond);
-	return mol->select(conds);
+	Macromolecule *sel=mol->select(conds);
+	delete conds; // also deletes cond; the selection does not keep them
+	return sel;
 }
 
 // Selects the residues of the range "ini-end" and writes them to cadena.pdb.
@@ -160,6 +163,7 @@ static Macromolecule *select_residue_range( Macromolecule *mol, const char *rang
 	Condition *cond= new Condition(-1,-1,-1,-1,-1,-1,initres,endres,-1,-1);
 	conds->add(cond);
 	Macromolecule * mol2=mol->select(conds);
+	delete conds;
 	mol2->writePDB("cadena.pdb",!in_rnumb,in_name);
 	return mol2;
 }
@@ -221,9 +225,9 @@ static void write_dihedral_ss( Macromolecule *mol, const char *input )
 				dangi+=7;
 				Nres++;
 			}
-			iter2->~pdbIter();
+			delete iter2;
 		}
-		iter1->~pdbIter();
+		delete iter1;
 
 		fclose(f_out);
 }
@@ -236,7 +240,9 @@ static Macromolecule *select_named_atoms( Macromolecule *mol, const char *names[
 	for(int i=0; i<n; i++)
 		cond->add(names[i]);
 	conds->add(cond);
-	return mol->select(conds);
+	Macromolecule *sel=mol->select(conds);
+	delete conds;
+	return sel;
 }
 
 int main(int argc, char *argv[])
@@ -271,6 +277,7 @@ int main(int argc, char *argv[])
 	if(!mol->readPDB(input_pdb))
 	{
 		printf("emt_pdb> Error: Cannot open file %s\n",input_pdb);
+		delete mol;
 		return 0;
 	}
 
@@ -297,12 +304,18 @@ int main(int argc, char *argv[])
 
 
 	// select chain
+	// Every selection below shares the atoms of the molecule read: keep them all and free
+	// their containers at the end, before the molecule that owns the atoms.
+	Macromolecule *mol_read=mol;
+	std::vector<Macromolecule *> selections;
+	auto narrow = [&](Macromolecule *sel) { selections.push_back(sel); mol=sel; };
+
 	if (in_chain!='\0')
-		mol=select_chain_of(mol, in_chain);
+		narrow(select_chain_of(mol, in_chain));
 
 	// selecting residues
 	if (in_res[0]!='\0')
-		mol=select_residue_range(mol, in_res);
+		narrow(select_residue_range(mol, in_res));
 
 	if (in_dihe) {
 		write_dihedral_ss(mol, input_pdb);
@@ -314,7 +327,7 @@ int main(int argc, char *argv[])
 	{
 		fprintf(stdout,"emt_pdb> Restricted to backbone\n");
 		const char *bb_names[]={" C  "," CA "," N  "," O  "," CB "," HA "," H  "};
-		mol=select_named_atoms(mol, bb_names, 7);
+		narrow(select_named_atoms(mol, bb_names, 7));
 	}
 
 	//Select Alfa Carbons
@@ -322,7 +335,7 @@ int main(int argc, char *argv[])
 	{
 		fprintf(stdout,"emt_pdb> Restricted to CA atoms\n");
 		const char *ca_names[]={" CA "};
-		mol=select_named_atoms(mol, ca_names, 1);
+		narrow(select_named_atoms(mol, ca_names, 1));
 	}
 
 
@@ -351,6 +364,7 @@ int main(int argc, char *argv[])
 
 		EulerRot *rot=new EulerRot(euler[0],euler[1],euler[2],euler_convention);
 		mol->applyAtoms(rot);
+		delete rot;
 
 		//If the movement is relative, return the Macromolecule to its initial position
 		if(!in_origin)
@@ -393,7 +407,10 @@ int main(int argc, char *argv[])
 
 	}
 
-
+	for(Macromolecule *sel : selections)
+		delete_selection(sel);
+	delete mol_read;
+	return 0;
 }
 
 

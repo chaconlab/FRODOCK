@@ -38,6 +38,7 @@ static char find_mobile_chain_range( Macromolecule *mol2, int resOffset, int &ri
 	firstmolec2->add(firstmolec);
 	Macromolecule *molec0;
 	molec0 = mol2->select_cpy(firstmolec2);
+	delete firstmolec2; // also deletes firstmolec
 	pdbIter *iter_molec = new pdbIter(molec0);
 	// Segment *seg;
 	iter_molec->pos_chain=0;
@@ -51,7 +52,9 @@ static char find_mobile_chain_range( Macromolecule *mol2, int resOffset, int &ri
 	iter_molec->pos_chain = 0;
 	ch = iter_molec->get_chain();
 	char chain = ch->getName()[0];
+	delete iter_chain;
 	delete iter_molec;
+	delete molec0; // a copy (select_cpy); ch is not used past this point
 	ri += resOffset;
 	rf -= resOffset;
 	fprintf(stderr, "> Considered chain \"%c\" goes from residue %d (Nt) to %d (Ct), including an index offset of %d.\n", chain, ri, rf, resOffset );
@@ -147,6 +150,7 @@ static float gaussian_superposition( Macromolecule *mol, Macromolecule *mol2, Ma
 		}
 		matrix4_op = new M4Rot(matrix4);
 		mol2->applyAtoms(matrix4_op);
+		delete matrix4_op;
 		delta = fabs(score_old - score);
 	}
 	if(aln)
@@ -157,6 +161,7 @@ static float gaussian_superposition( Macromolecule *mol, Macromolecule *mol2, Ma
 	for(int i=0; i < num_atoms; i++)
 		sum_w += prof_wrmsd[i];
 	printf(" final %.4f  wrmsd= %f  %%Matching: atoms= %.2f  res= %.2f  iter= %d  C= %.1f\n",rmsd_f,score,100*(sum_w/num_atoms),100*(sum_w/num_res),iter,c);
+	free(prof_wrmsd);
 	return rmsd_f;
 }
 
@@ -204,7 +209,7 @@ int main(int argc, char *argv[])
 	float matrix4[4][4];
 	std::string temp;
 	int aln_level = 2; // Clustal alignment level  (1, 2 or 3 to match *, *: or *:. ,respectively)
-	bool *maskres,*maskres2;
+	bool *maskres=NULL,*maskres2=NULL;
 	bool *maskmol=NULL, *maskmol2=NULL;
 	int nmatch,nali1,nali2;
 	double *prof=NULL; // Distance profile before alignment
@@ -373,6 +378,18 @@ int main(int argc, char *argv[])
 		if(Dist.isSet())
 			write_dist_profiles( sel1, prof, prof2, pdb_moved.isSet(), dist_profiles );
 
+		// sel1/sel2 are either the molecules themselves or selections sharing their atoms
+		if(sel1 != mol)
+			delete_selection(sel1);
+		if(sel2 != mol2)
+			delete_selection(sel2);
+		delete calpha2;
+		delete mol;
+		delete mol2;
+		free(maskmol);
+		free(maskmol2);
+		free(maskres);
+		free(maskres2);
 
 		// END
 	}

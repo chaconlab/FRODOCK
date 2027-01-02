@@ -110,6 +110,11 @@ int main(int argc, char *argv[])
 	if(output2)
 		write_clusters(in_output2, output_buffer2, num_clusters, num_elem, in_old, center);
 
+	free(buffer);
+	free(output_buffer);
+	if(output2)
+		free(output_buffer2); // only allocated for the second output
+	return 0;
 }
 
 

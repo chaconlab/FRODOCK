@@ -109,7 +109,7 @@ set(SRC ${CMAKE_SOURCE_DIR}/src)
 # so the objects are the same as when the sources sat in src/.
 #   local checkout instead of the download:
 #   cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_CHACONLIB=/path/to/chaconlib
-set(FRODOCK_CHACONLIB_TAG "d5fb9f939ea4980ff6b8342b172fbb4d94b80144" CACHE STRING "chaconlib commit or tag to build against")
+set(FRODOCK_CHACONLIB_TAG "92bef4910e1011fd5d301b812b451e499bd59781" CACHE STRING "chaconlib commit or tag to build against")
 include(FetchContent)
 FetchContent_Declare(chaconlib
   GIT_REPOSITORY https://github.com/chaconlab/chaconlib.git

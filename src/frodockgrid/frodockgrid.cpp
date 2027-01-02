@@ -274,7 +274,6 @@ static void write_vdw_or_electrostatic_map( Macromolecule *in_pdb, int pid, bool
     	fprintf(stdout,"Written output potential (VdW or Electrostatic) map: %s\n",output_vol);
 #endif
     	delete vol;
-		exit(0); // map written: success
 }
 
 // ASA of the atoms, written into <pdb>_ASA.pdb and the optional projection map.
@@ -326,6 +325,9 @@ static int add_probe_atom_and_prestage( Macromolecule *in_pdb, ASA::SAS_t &sas )
 		int numprobe;
 		numprobe= iter2->num_atom();
 		sas.spheres[numprobe-1][3]=in_wradprobe+in_radprobe;
+		// "sas" holds its own copy of the coordinates: the probe copy is not needed any more
+		delete iter2;
+		delete pdb2; // deletes smol and its probe atom too
 	return numprobe;
 }
 
@@ -866,6 +868,19 @@ static void write_solvation_map( Macromolecule *in_pdb, int pid, bool debug_mpi,
 	    	fprintf(stdout,"Written ASA potential map: %s\n",output_vol);
 
 		}
+
+		// Release everything the solvation map needed
+		for(i=0; i<iter->num_atom(); i++)
+			free(map_pos[i]);
+		free(map_pos);
+		delete mask;
+		delete volS;
+		ASA::eraseSAS(&sas); // the probe's pre-stage (the first one was erased above)
+		free(list_asa);
+		free(sasa); // NULL in non-MPI builds
+		free(valid_pos_probe);
+		free(value_pos_probe);
+		delete iter;
 }
 
 int main(int argc, char *argv[])
@@ -918,14 +933,19 @@ int main(int argc, char *argv[])
 		fprintf(stdout,"Grid voxel: %1.1f\n",grid_size);
 
 	if(in_option==0 || in_option==1)
+	{
 		write_vdw_or_electrostatic_map(in_pdb, pid, debug_mpi, conv, conv_atom);
+		delete in_pdb;
+		return 0; // map written: success
+	}
 
 	// Charge projection
 	if(in_option==2)
 	{
 		fprintf(stdout,"Option: Charge projection.\n");
 		in_pdb->writeCharge(output_vol,grid_size,in_hyd);
-		exit(0); // map written: success
+		delete in_pdb;
+		return 0; // map written: success
 	}
 
 	if(in_option==3)
@@ -937,8 +957,12 @@ int main(int argc, char *argv[])
 		fprintf(stdout,"Option: Hydrophobic proyection.\n");
 		vol=in_pdb->project_Hydrophoby(grid_size,conv,conv_atom,1.5,7.1,0.1,0,false);
 		FOPS::writeFile(vol,output_vol);
-		exit(0); // map written: success
+		delete vol;
+		delete in_pdb;
+		return 0; // map written: success
 	}
+	delete in_pdb;
+	return 0;
 }
 
 

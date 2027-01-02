@@ -161,6 +161,7 @@ static void list_solutions( FILE *f, int npeaksTotal, int *list, Macromolecule *
 
 					delete rot;
 					delete mol2;
+					delete mol2_ca; // a full copy, it owns its atoms
 				}
 				fprintf( stdout, "\n");
 		  }
@@ -354,6 +355,15 @@ int main(int argc, char *argv[])
 
 	fclose(f);
 	if (p_file != NULL) fclose(p_file);
+
+	// CA selections share the atoms of their molecule: free them first, then the molecules
+	delete_selection(mol1_ref_ca);
+	delete_selection(ref_pdb_ca);
+	delete mol1;
+	delete ref_pdb;
+	delete nconds; // also deletes ncond
+	free(list);
+	return 0;
 }
 
 void parseOptions(int argc, char** argv)

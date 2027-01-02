@@ -386,6 +386,18 @@ int main(int argc, char *argv[])
 		}
 	}
 	fclose(f);
+
+	delete iter_ligand;
+	delete iter_recept;
+	delete ligand;
+	delete ligand_ref;
+	delete recpt;
+	for ( i = 0; i < num_xor ; i++)
+		free(buff_cons[i]);
+	free(buff_cons);
+	free(buffer);
+	free(valid);
+	return 0;
 }
 
 

@@ -124,31 +124,39 @@ static void add_interface_conditions(bool PR, bool PR5, float distP, int sel_Ch,
 		Conditions *condsB, Conditions *condsU, Conditions *condsUF,
 		Conditions *condsIB, Conditions *condsIU)
 {
-	Condition *cond1, *cond2, *condF;
-	cond1= new Condition(-1,-1,-1,-1,sel_Ch,sel_Ch,pOsB,pOsB,-1,-1);
-	cond2=  new Condition(-1,-1,-1,-1,sel_Ch2,sel_Ch2,pOsU,pOsU,-1,-1);
-	condF = new Condition(-1,-1,-1,-1,sel_Ch2,sel_Ch2,pOsU,pOsU,-1,-1);
+	// Every list gets its own Condition: a Conditions deletes the ones it holds, so a
+	// Condition in two lists would be deleted twice.
+	auto ca_condition = [](int ch, int pos) {
+		Condition *c = new Condition(-1,-1,-1,-1,ch,ch,pos,pos,-1,-1);
+		c->add(" CA ");
+		return c;
+	};
 
 	if (PR)
-		condsUF->add(condF);
-
-
-	cond1->add(" CA ");
-	cond2->add(" CA ");
-
-
-
+		condsUF->add(new Condition(-1,-1,-1,-1,sel_Ch2,sel_Ch2,pOsU,pOsU,-1,-1)); // all atoms
 
 	if ( (PR5 && distP<3.0) || distP<2.0 ) {
 
-		condsB->add(cond1);
-		condsU->add(cond2);
+		condsB->add(ca_condition(sel_Ch,pOsB));
+		condsU->add(ca_condition(sel_Ch2,pOsU));
 	}
 	if ( (PR5 && distP<3.0) || (PR && distP<2.0)) {
 
-		condsIB->add(cond1);
-		condsIU->add(cond2);
+		condsIB->add(ca_condition(sel_Ch,pOsB));
+		condsIU->add(ca_condition(sel_Ch2,pOsU));
 	}
+}
+
+// Frees the two contact tables getInterface() returns (2 rows each).
+static void free_interface(int **contact, char **contactC)
+{
+	for(int j=0;j<2;j++)
+	{
+		free(contact[j]);
+		free(contactC[j]);
+	}
+	free(contact);
+	free(contactC);
 }
 
 // Reads <in_data>_<letter>_ub.kpairs and fills the four condition lists of one
@@ -219,6 +227,7 @@ static float fit_and_report(Macromolecule *ref, Macromolecule *mob, Macromolecul
 	op=new M4Rot(matrix4);
 	moved->applyAtoms(op);
 	fprintf(stderr, fmt_after, ref->rmsd(moved), maxrms);
+	delete op;
 	return maxrms;
 }
 
@@ -352,8 +361,7 @@ static void write_evaluated_solutions(Macromolecule *l1_ca, Macromolecule *l2_ca
 
 				count_fnat(contact_R, contact_RC, maxR, CR5U, CR5UC, maxR5, &fnat, &fnonnat);
 
-				free(contact_R);
-				free(contact_RC);
+				free_interface(contact_R, contact_RC);
 				solution2[9+(cont_real*11)]=(float) fnat/(maxR5*1.0);
 				solution2[10+(cont_real*11)]=(float)fnonnat/(maxR5*1.0);
 			}
@@ -385,6 +393,12 @@ static void write_evaluated_solutions(Macromolecule *l1_ca, Macromolecule *l2_ca
 	if (in_old) fwrite(&center[0],  sizeof(float),  3, f2);
 	fwrite(solution2,sizeof(float),11*cont_real,f2);
 	fclose(f2);
+
+	free(solution2);
+	delete l2_ca_ref;
+	delete l2_ca_I_ref;
+	delete l2_refF;
+	delete l2_dumpF;
 }
 
 int main(int argc, char *argv[])
@@ -545,12 +559,12 @@ int main(int argc, char *argv[])
 		complexU->writePDB("unbound_interface_fitted.pdb");
 	}
 	delete complexU;
+	delete matrix4_op;
 
 	// FNAT
 	contact_R =r2->getInterface( l2_ref, 5.0 ,&maxR, &contact_RC, false );
 	count_fnat(contact_R, contact_RC, maxR, CR5U, CR5UC, maxR5, &fnat, &fnonnat);
-	free(contact_R);
-	free(contact_RC);
+	free_interface(contact_R, contact_RC);
 
 	fprintf(stderr," %s Max Rmsd R %f L %f Fnat %f Fnonat %f #contacts %d\n",
 			in_data + strlen(in_data) - 4, MAXRR, MAXRL, (float) fnat/(maxR5*1.0), fnonnat/(maxR5*1.0), maxR5 );
@@ -569,6 +583,27 @@ int main(int argc, char *argv[])
 
 	}
 
+	// Everything below was read, selected (select_cpy copies) or built for this run
+	delete complexB;
+	Macromolecule *mols[] = { r1, r2, l1, l2, l2_ref,
+		r1_ca, r2_ca, r2_ca_ref, r2_refF, r2_ca_dump, r1_ca_I, r2_ca_I, r2_ca_I_ref,
+		l1_ca, l2_ca, l2_ca_dump, l1_ca_I, l2_ca_I, l2_ca_I_dump };
+	for(Macromolecule *m : mols)
+		delete m;
+	Conditions *conds[] = { condsRB, condsRU, condsRUF, condsI_RB, condsI_RU,
+		condsLB, condsLU, condsLUF, condsI_LB, condsI_LU };
+	for(Conditions *c : conds)
+		delete c;
+	free_interface(contact_R10, contact_R10C);
+	free_interface(contact_R5, contact_R5C);
+	for(int j=0;j<2;j++)
+	{
+		free(CR5U[j]);
+		free(CR5UC[j]);
+	}
+	free(CR5U);
+	free(CR5UC);
+	return 0;
 }
 
 void parseOptions(int argc, char** argv)

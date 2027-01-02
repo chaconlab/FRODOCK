@@ -206,7 +206,8 @@ if(flag==0)
  #else
  	  solutions->write_solutions(in_output);
  #endif
-
+ 	delete solutions;
+ 	return 0;
 }
 
 // Copies a command-line value into a NAMESIZE buffer; a longer value is an
