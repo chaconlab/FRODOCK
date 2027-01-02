@@ -20,7 +20,7 @@ a result: each step had to reproduce the golden output of `tests/golden/check.sh
 | Original state | the "Version 0.0" commit of 2026-11-20: the FRODOCK 2.0 source with its Eclipse makefile trees. It is the merge base with the old `main`, whose tip (a second "Version 0.0" commit, 2026-12-23) was one further commit on the same tree until `main` was force-pushed to this branch on 2026-12-31 |
 | Build before | one generated Eclipse CDT makefile tree per module and configuration (`src/*/Release_gcc`, `Release_intel`, `Release_MPI_*`), driven by a `compile_frodock.sh` that ran `make clean; make` in each of them |
 | Version now | `main` (force-pushed onto the `cleanup/phase6` line on 2026-12-31). On 2027-01-01 the history was squashed into a single commit, so the commits this record describes are no longer in git; they are identified below by date and content. |
-| chaconlib pin | `ef65f4c` (`FRODOCK_CHACONLIB_TAG`, full hash in `CMakeLists.txt`) |
+| chaconlib pin | `6ab147a` (`FRODOCK_CHACONLIB_TAG`, full hash in `CMakeLists.txt`) |
 
 On 2026-12-31 the public GitHub `main` was force-pushed to the refactored
 tree; the `cleanup` branch was deleted with the squash of 2027-01-01.
@@ -82,7 +82,7 @@ Options, and the rules that protect the numbers:
 | `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the root `CMakeLists.txt` unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where it has an effect: `project()` reads them during compiler detection. An active conda environment exports `-march=nocona` and `-rpath` without the user asking, and a flag like `-march=native` changes numerical output. Nothing turns it on from the environment: it has to be passed on the command line |
 | `FRODOCK_INTEL` | `OFF` | Selects `icpx` with `find_program` **before** `project()`, then asserts after `project()` that `CMAKE_CXX_COMPILER_ID` is `IntelLLVM`. Without the second check, `-DFRODOCK_INTEL=ON` together with a pre-set `-DCMAKE_CXX_COMPILER=/usr/bin/c++` would configure cleanly, print the Intel toolchain and apply Intel-only flags to a g++ compile. The Intel flavor compiles `libbessel` with `-fp-model=precise`: without it icpx gets the Legendre functions wrong and `frodock` returns wrong poses |
 | `FRODOCK_MPI` | `OFF` | Adds the `MPI_RELEASE` definition and the MPI products, as the old `Release_MPI_*` configurations did |
-| `FRODOCK_CHACONLIB_TAG` | `ef65f4c` | The chaconlib commit the build fetches. `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>` uses a local checkout instead |
+| `FRODOCK_CHACONLIB_TAG` | `6ab147a` | The chaconlib commit the build fetches. `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>` uses a local checkout instead |
 
 `FFTW3F_ROOT` is a lookup hint, not an option: the GNU build needs `fftw3.h` and
 `libfftw3f`, the Intel build takes the header from `$MKLROOT/include/fftw` and
