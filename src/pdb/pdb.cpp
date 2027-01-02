@@ -401,7 +401,7 @@ void parseOptions(int argc, char** argv)
 {
 
 	string temp;
-	chacon::CmdLine cmd(argv[0],"   ", "1.01" );
+	chacon::CmdLine cmd("pdbtool", "PDB structure manipulation tool", "1.01" );
 
 	try {
 		//

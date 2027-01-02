@@ -151,7 +151,7 @@ frodock_exe(frodockgrid frodockgrid${_tst} ${SRC}/frodockgrid/frodockgrid.cpp ${
 if(FRODOCK_INTEL)
   set(_f_onstr ${FD_ALL})
 else()
-  set(_f_onstr ${FD_WARN} -O3 -g -std=c++11)
+  set(_f_onstr ${FD_WARN} -O3 -g) # the old -std=c++11 dropped: chacon::cli asks for C++20 (TCLAP 1.6)
 endif()
 frodock_exe(frodockonstraints frodockonstraints${_tst} ${SRC}/frodockonstraint/frodockonstraint.cpp ${_f_onstr}
   LINK pdb2 tools

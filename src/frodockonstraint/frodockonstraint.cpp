@@ -393,7 +393,7 @@ int main(int argc, char *argv[])
 void parseOptions(int argc, char** argv)
 {
 	string temp;
-	chacon::CmdLine cmd(argv[0],"   ", "3.0" );
+	chacon::CmdLine cmd("frodockonstraints", "FRODOCK: distance constraints for docking", "3.0" );
 
 	try {
 		//

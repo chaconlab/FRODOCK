@@ -360,7 +360,7 @@ void parseOptions(int argc, char** argv)
 {
        string temp;
        char basename[50];
-       chacon::CmdLine cmd(argv[0],"   ", "2.0" );
+       chacon::CmdLine cmd("frodockview", "FRODOCK: lists and writes docking solutions", "2.0" );
 
         try {
         //

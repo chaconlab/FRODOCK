@@ -945,7 +945,7 @@ int main(int argc, char *argv[])
 void parseOptions(int argc, char** argv)
 {
         string temp;
-       chacon::CmdLine cmd(argv[0],"   ", "2.1" );
+       chacon::CmdLine cmd("frodockgrid", "FRODOCK: precomputation of potential maps", "2.1" );
 
         try {
 

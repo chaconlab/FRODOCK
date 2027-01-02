@@ -574,7 +574,7 @@ int main(int argc, char *argv[])
 void parseOptions(int argc, char** argv)
 {
 	string temp;
-	chacon::CmdLine cmd(argv[0],"   ", "2.1" );
+	chacon::CmdLine cmd("frodockcheck", "FRODOCK: docking solutions compared with the bound complex", "2.1" );
 
 	try {
 		//

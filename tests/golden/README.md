@@ -251,3 +251,11 @@ the new hashes are reproducible.
   run against this `bin/` as written.
 * Hashes are tied to the build flags in `CMakeLists.txt`. A rebuild with the same flags reproduces them
   apart from the `frodockgrid` exit codes above; changing optimisation levels has not been checked.
+
+## Re-recorded rows
+
+- 2027-01-02: `s9_check_badarg`, `r7_badflag`, `p9_badarg` and `v8_badopt` (the four parse-error
+  transcripts). With TCLAP 1.6 every program prints a fixed name (`frodockcheck`, `rmsd`,
+  `pdbtool`, `pdb2vol`) in its usage instead of `argv[0]` (`frodockcheck_gcc`), so the brief usage
+  in those logs changed its first word and its line wrapping. Exit statuses and every other row
+  are unchanged.

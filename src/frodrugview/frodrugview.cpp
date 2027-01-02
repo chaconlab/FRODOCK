@@ -270,7 +270,7 @@ void parseOptions(int argc, char** argv)
 {
        string temp;
        char basename[50];
-       chacon::CmdLine cmd(argv[0],"   ", "0.99" );
+       chacon::CmdLine cmd("frodrugview", "FRODRUG: lists ligand docking solutions", "0.99" );
 
         try {
         //

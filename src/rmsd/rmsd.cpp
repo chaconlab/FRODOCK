@@ -195,7 +195,7 @@ static void write_dist_profiles( Macromolecule *mol, double *prof, double *prof2
 int main(int argc, char *argv[])
 {
 
-	chacon::CmdLine cmd(argv[0],"   ", "1.04" );
+	chacon::CmdLine cmd("rmsd", "RMSD between PDB structures", "1.04" );
 	char file_ref[PATH_LEN]; // pdb input reference
 	char file_mob[PATH_LEN]; // pdb input
 	char file_out[PATH_LEN]; // pdb output

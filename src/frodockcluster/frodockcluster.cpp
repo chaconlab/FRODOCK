@@ -116,7 +116,7 @@ int main(int argc, char *argv[])
 void parseOptions(int argc, char** argv)
 {
 	string temp;
-	chacon::CmdLine cmd(argv[0],"   ", "2.1" );
+	chacon::CmdLine cmd("frodockcluster", "FRODOCK: clustering of docking solutions", "2.1" );
 
 	try {
 		//
