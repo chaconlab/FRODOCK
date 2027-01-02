@@ -5,6 +5,7 @@
 #include <libpdb/include/Macromolecule.h>
 #include <libtools/include/split.h>
 #include <libpdb/include/pdbIter.h>
+#include <libtools/include/checked_io.h>
 
 #define SWAP(a,b) temp=(a);(a)=(b);(b)=temp;
 
@@ -211,12 +212,12 @@ int read_constrains(char *name,constraint *buff) {
 	float dist;
 	f=fopen(name,"r");
 
-	fgets(line,99,f);// Reads the whole file (line by line)
-	fgets(line,99,f);// Reads the whole file (line by line)
+	chacon::gets_exact(line,99,f, "read_constrains");// Reads the whole file (line by line)
+	chacon::gets_exact(line,99,f, "read_constrains");// Reads the whole file (line by line)
 
 	while(!feof(f))
 	{
-		fscanf(f,"%*s %c %s %*s %c %s %f\n", &chain_1, &r1, &chain_2, &r2, &dist);
+		chacon::scan_exact(fscanf(f,"%*s %c %11s %*s %c %11s %f\n", &chain_1, r1, &chain_2, r2, &dist), 5, "read_constrains");
 
 		if(r1[0] != '-')
 			sscanf(r1,"%d",&c1);
@@ -275,18 +276,23 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "\n  Error->Cannot open file '%s'\n\n", in_input);
 		exit(1);
 	}
-	fread(&npeaksTotal,  sizeof(int),  1, f);
+	chacon::read_exact(&npeaksTotal,  sizeof(int),  1, f, "main");
 	fprintf(stdout,"fdkcons>\nfdkcons> npeaksTotal= %d\n",npeaksTotal);
-	if (in_old) {fread(&center[0],  sizeof(float),  3, f);
+	if (in_old) {chacon::read_exact(&center[0],  sizeof(float),  3, f, "main");
 		    fprintf(stderr,"fdkcons> Lig Center: %f %f %f\n", center[0],center[1],center[2]);
 	}
 	buffer=(float*)malloc(sizeof(float)*num_elem*npeaksTotal);
 	valid=(bool*)malloc(sizeof(bool)*npeaksTotal);
 	memset(valid,0,npeaksTotal*sizeof(bool));
-	fread(buffer,sizeof(float),num_elem*npeaksTotal,f);
+	chacon::read_exact(buffer,sizeof(float),num_elem*npeaksTotal,f, "main");
 	fclose(f);
 
 	num_xor=in_cons;
+	if(num_xor < 1) // the parser always sets 1 or more (the main file and the XOR ones)
+	{
+		fprintf(stderr,"fdkcons> Error, no constraint file\n");
+		exit(1);
+	}
 
 
 	buff_cons=(constraint**)malloc(sizeof(constraint*)*num_xor);

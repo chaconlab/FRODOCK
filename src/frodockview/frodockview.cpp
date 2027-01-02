@@ -4,6 +4,7 @@
 
 
 #include <libpdb/include/Macromolecule.h>
+#include <libtools/include/checked_io.h>
 
 
 using namespace TCLAP;
@@ -79,17 +80,19 @@ static void list_solutions( FILE *f, int npeaksTotal, int *list, Macromolecule *
 
 		if(!in_sorted)
 		{
-			fread(buffer,sizeof(float),7,f); max_value=buffer[6];
+			if(fread(buffer,sizeof(float),7,f) != 7) {} // no solution: max_value comes from an unread buffer, as before (ISSUES.md, frodockview)
+			max_value=buffer[6];
 
 		}
 		else
 		{
-			fread(buffer,sizeof(float),11,f); max_value=buffer[6];
+			if(fread(buffer,sizeof(float),11,f) != 11) {} // no solution: max_value comes from an unread buffer, as before (ISSUES.md, frodockview)
+			max_value=buffer[6];
 
 		}
 		seek_record(f, list[0]-1, line, in_old);
 
-		char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
+		const char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
 		if (in_savesol>0) {
 	    (*pp_file) = fopen("solutions.pdb","w");
 		if ((*pp_file) == NULL) {
@@ -104,7 +107,7 @@ static void list_solutions( FILE *f, int npeaksTotal, int *list, Macromolecule *
 
 			if(!in_sorted)
 			{
-				fread(buffer,sizeof(float),7,f);
+				chacon::read_exact(buffer,sizeof(float),7,f, "list_solutions");
 
 				if (((in_savesol>0)&&(in_savesol<1)&&(buffer[6]/max_value>in_savesol)) ||
 					 ((in_savesol>0)&&(in_savesol>=1)&&(indice<in_savesol)) )
@@ -116,7 +119,7 @@ static void list_solutions( FILE *f, int npeaksTotal, int *list, Macromolecule *
 			}
 			else
 			{
-				fread(buffer,sizeof(float),11,f);
+				chacon::read_exact(buffer,sizeof(float),11,f, "list_solutions");
 				if (((in_savesol>0)&&(in_savesol<1)&&(buffer[6]/max_value>in_savesol)) ||
 								 ((in_savesol>0)&&(in_savesol>=1)&&(indice<in_savesol)) )
 					fprintf((*pp_file),format,"HETATM",indice++,"O  ","H2O","A",i," ",
@@ -195,7 +198,7 @@ static void search_by_rmsd_limit( FILE *f, int npeaksTotal, Macromolecule *mol1,
 
 		for ( i = 1; (i <= npeaksTotal) ; i++)
 		{
-			fread(buffer,sizeof(float),line,f);
+			chacon::read_exact(buffer,sizeof(float),line,f, "search_by_rmsd_limit");
 
 			if(in_sorted)
 			{
@@ -262,8 +265,8 @@ static void search_by_rmsd_limit( FILE *f, int npeaksTotal, Macromolecule *mol1,
 
 int main(int argc, char *argv[])
 {
-  int npeaksTotal = 0;
-  Macromolecule *mol1,*ref_pdb, *mol1_ref_ca, *ref_pdb_ca ;
+  int npeaksTotal;
+  Macromolecule *mol1 = NULL,*ref_pdb = NULL, *mol1_ref_ca = NULL, *ref_pdb_ca = NULL ;
   float invert_original_center[3],original_center[3];
 
 
@@ -285,11 +288,11 @@ int main(int argc, char *argv[])
   fprintf(stderr, "\n  Error->Cannot open file '%s'\n\n", in_input);
   exit(1);
   }
-	fread(&npeaksTotal,  sizeof(int),  1, f);
+	chacon::read_exact(&npeaksTotal,  sizeof(int),  1, f, "main");
 	
 	if (in_old) 
 	{
-		fread(&center[0],  sizeof(float),  3, f);
+		chacon::read_exact(&center[0],  sizeof(float),  3, f, "main");
 		fprintf(stderr,"Lig Center from datafile: %f %f %f\n", center[0],center[1],center[2]);
 	}
 	

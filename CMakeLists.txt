@@ -68,6 +68,15 @@ endif()
 
 project(FRODOCK VERSION 3.0 LANGUAGES CXX)
 
+# FRODOCK_WERROR=ON turns every compiler warning into an error, chaconlib included (it is
+# fetched below, so it gets the flag too). The sources build without a warning under
+# gcc 13 with the flags of this file; off by default so a newer compiler that adds a
+# warning does not break the build. Verification builds should turn it on.
+option(FRODOCK_WERROR "Treat compiler warnings as errors" OFF)
+if(FRODOCK_WERROR)
+  add_compile_options(-Werror)
+endif()
+
 # Check the compiler actually in use, not just the selection above:
 # FRODOCK_INTEL=ON with a pre-set -DCMAKE_CXX_COMPILER=<other> skips it.
 if(FRODOCK_INTEL AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "IntelLLVM")
@@ -100,7 +109,7 @@ set(SRC ${CMAKE_SOURCE_DIR}/src)
 # so the objects are the same as when the sources sat in src/.
 #   local checkout instead of the download:
 #   cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_CHACONLIB=/path/to/chaconlib
-set(FRODOCK_CHACONLIB_TAG "539136d488f83b783d9142ee6c26ee6bcec636a8" CACHE STRING "chaconlib commit or tag to build against")
+set(FRODOCK_CHACONLIB_TAG "ef65f4cb42d8996ff93ac88614259bb863d631a6" CACHE STRING "chaconlib commit or tag to build against")
 include(FetchContent)
 FetchContent_Declare(chaconlib
   GIT_REPOSITORY https://github.com/chaconlab/chaconlib.git
@@ -126,7 +135,7 @@ if(FRODOCK_INTEL)
   set(FD_MKL     -qmkl=sequential)   # old libvolume/pdb2vol: -mkl=sequential
   set(FD_MKL_PAR -qmkl=parallel)     # old frodock: -qmkl=parallel
 else()
-  set(FD_WARN    -Wall -fmessage-length=0)
+  set(FD_WARN    -Wall -Wextra -fmessage-length=0)
   set(FD_MKL     "")
   set(FD_MKL_PAR "")
 endif()

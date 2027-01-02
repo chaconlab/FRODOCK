@@ -117,6 +117,9 @@ static Convention select_atom_convention( int value )
 // -m 0 (VdW) and -m 1 (electrostatic) maps, written by the master process under MPI.
 static void write_vdw_or_electrostatic_map( Macromolecule *in_pdb, int pid, bool debug_mpi, ConventionNames conv, Convention conv_atom )
 {
+#ifndef MPI_RELEASE
+	(void)debug_mpi; // used only by the MPI build
+#endif
 		if(pid==0)
 		{
 			if(in_option == 0)
@@ -380,8 +383,8 @@ static void explore_asa_atom( pdbIter *iter, int i, ASA::SAS_t &sas, int numprob
 	int pos_voxel[3];
 	int x_low,x_high,y_low,y_high,z_low,z_high;
 	int num_valid_pos_probe;
-	float rad,rad2,rad_max;
-	float value1,value2,Total_value,asolpar;
+	float rad,rad2;
+	float value1 = 0.0,Total_value,asolpar;
 			int p0;
 			iter->pos_atom = p0 = list_asa[i];
 
@@ -394,7 +397,6 @@ static void explore_asa_atom( pdbIter *iter, int i, ASA::SAS_t &sas, int numprob
 
 			rad = ri+rk;
 			rad2 = rad-0.1 ;
-			rad_max=(rad+0.01)*(rad+0.01); // Mon: This variable seems unused
 
 			// Area around atom
 			x_low= (int)floor(map_pos[p0][0]*volS->units().x()-rad2);
@@ -433,7 +435,7 @@ static void explore_asa_atom( pdbIter *iter, int i, ASA::SAS_t &sas, int numprob
 					}
 
 			// Computes variation of ASA for each atom for all the available position of the probe around it
-            value2=ASA::localSAS_3(list_asa[i],num_valid_pos_probe,sas,valid_pos_probe,value_pos_probe, pos_orig.x(), pos_orig.y(), pos_orig.z(), volS->units().x() );
+            ASA::localSAS_3(list_asa[i],num_valid_pos_probe,sas,valid_pos_probe,value_pos_probe, pos_orig.x(), pos_orig.y(), pos_orig.z(), volS->units().x() );
 
             // Modification of desolvation potential in map in the positions around an atom
             asolpar=sas.spheres[list_asa[i]][4];
@@ -480,10 +482,15 @@ static pdbIter *prepare_asa_iterator( Macromolecule *in_pdb, int pid, ASA::SAS_t
 // processes and the master gets all the values back; other builds return NULL.
 static float *compute_original_asa( pdbIter *iter, ASA::SAS_t &sas, int pid, bool debug_mpi )
 {
+#ifndef MPI_RELEASE
+	(void)pid; (void)debug_mpi; // used only by the MPI build
+#endif
 	float *sasa=NULL;
 		// Computation of the original ASA in all the atoms.
 		// This is the Second bottleneck
+#ifdef MPI_RELEASE
 		int natom,natomr,startatom,endatom,nat;
+#endif
 #ifdef MPI_RELEASE
 
 		// Define of Atoms for each process...
@@ -574,6 +581,9 @@ static float *compute_original_asa( pdbIter *iter, ASA::SAS_t &sas, int pid, boo
 // Builds the list of atoms whose original ASA is at least asa_thr; cont_asa receives its length.
 static int *collect_asa_atoms( pdbIter *iter, float *sasa, float asa_thr, int pid, bool debug_mpi, int &cont_asa )
 {
+#ifndef MPI_RELEASE
+	(void)sasa; (void)pid; (void)debug_mpi; // used only by the MPI build
+#endif
 	int *list_asa;
 	int cont_aux=0;
 	cont_asa=0;
@@ -800,7 +810,10 @@ static void write_solvation_map( Macromolecule *in_pdb, int pid, bool debug_mpi,
 		// For each atom with ASA, close valid positions for probe are explored
 		// The following loop is the First bottleneck
 		cont_in = cont_out = cont_void = 0;
-		int nasa,nasar,startasa,endasa;
+		int startasa,endasa;
+#ifdef MPI_RELEASE
+		int nasa,nasar;
+#endif
 #ifdef MPI_RELEASE
 
 		// Define Number of ASA computations for each process...
@@ -1088,10 +1101,10 @@ void parseOptions(int argc, char** argv)
  *@param map_pos: Positions of the atom in the volume (precomputed)
  *@param option_VP: Fixes the water radius convention employed. ATENTION: It is always used convention VOLD (0).
  */
-void mask_invalid(vlVolume *vol, int num,ASA::SAS_t sas,float wrad_prove,float **map_pos,ASA::VP_type option_VP)
+void mask_invalid(vlVolume *vol, int num,ASA::SAS_t sas,float wrad_prove,float **map_pos,ASA::VP_type /*option_VP*/)
 {
 	int i;
-	float rad2,rad_max,value=1.0, valuein;
+	float rad2,rad_max,value=1.0, valuein = 0.0;
 	int x_low,x_high,y_low,y_high,z_low,z_high;
 	Tcoor pos_voxel;
 	float dist;

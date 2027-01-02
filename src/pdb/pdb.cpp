@@ -172,15 +172,16 @@ static void write_dihedral_ss( Macromolecule *mol, const char *input )
 		int *ss, dangi;
 		Residue * res;
 		int Nres;
-		float * chis;
 		int simple;
-
-		chis = new float[4];
 
 		FILE *f_out=NULL;
 
-		strncpy(base_name, input, strlen(input)-4);
-		sprintf( out_file, "%s.ss", base_name );
+		size_t nbase = strlen(input) > 4 ? strlen(input)-4 : 0; // the name without ".pdb"
+		if(nbase > PATH_LEN-4) nbase = PATH_LEN-4; // room for ".ss"
+		memcpy(base_name, input, nbase);
+		base_name[nbase] = '\0';
+		memcpy(out_file, base_name, nbase);
+		strcpy(out_file + nbase, ".ss");
 
 
 		if( !(f_out = fopen(out_file,"w")) )
@@ -228,7 +229,7 @@ static void write_dihedral_ss( Macromolecule *mol, const char *input )
 }
 
 // Keeps only the atoms whose names are in names[0..n-1].
-static Macromolecule *select_named_atoms( Macromolecule *mol, char *names[], int n )
+static Macromolecule *select_named_atoms( Macromolecule *mol, const char *names[], int n )
 {
 	Conditions *conds= new Conditions();
 	Condition *cond= new Condition(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1);
@@ -296,11 +297,11 @@ int main(int argc, char *argv[])
 
 
 	// select chain
-	if (in_chain!=NULL)
+	if (in_chain!='\0')
 		mol=select_chain_of(mol, in_chain);
 
 	// selecting residues
-	if (in_res[0]!=NULL)
+	if (in_res[0]!='\0')
 		mol=select_residue_range(mol, in_res);
 
 	if (in_dihe) {
@@ -312,7 +313,7 @@ int main(int argc, char *argv[])
 	if ((only_back)&&(type_in==0))
 	{
 		fprintf(stdout,"emt_pdb> Restricted to backbone\n");
-		char *bb_names[]={" C  "," CA "," N  "," O  "," CB "," HA "," H  "};
+		const char *bb_names[]={" C  "," CA "," N  "," O  "," CB "," HA "," H  "};
 		mol=select_named_atoms(mol, bb_names, 7);
 	}
 
@@ -320,7 +321,7 @@ int main(int argc, char *argv[])
 	if ((only_ca)&&(type_in==0))
 	{
 		fprintf(stdout,"emt_pdb> Restricted to CA atoms\n");
-		char *ca_names[]={" CA "};
+		const char *ca_names[]={" CA "};
 		mol=select_named_atoms(mol, ca_names, 1);
 	}
 
@@ -464,13 +465,13 @@ void parseOptions(int argc, char** argv)
 		SwitchArg nma("","nma", "Remove single aa chains ", false);
 		cmd.add( nma );
 
-		ValueArg<char> sel_chain("","selchain", "select chain",false,NULL,"char");
+		ValueArg<char> sel_chain("","selchain", "select chain",false,'\0',"char");
 		cmd.add( sel_chain );
 
 		ValueArg<string> range("s","selrange", " Residue range e.g. -r 6-19",false,"","string");
 		cmd.add( range );
 
-		ValueArg<float> lsms("","ms", "save a molecular surface",false,NULL," float");
+		ValueArg<float> lsms("","ms", "save a molecular surface",false,0.0," float");
 		cmd.add( lsms );
 
 
@@ -480,12 +481,12 @@ void parseOptions(int argc, char** argv)
 
 		if (range.isSet()) {
 			strcpy(in_res,((temp=range.getValue()).c_str()));
-		} else in_res[0]=NULL;
+		} else in_res[0]='\0';
 
 		// selecting chain
 		if (sel_chain.isSet())
 			in_chain=sel_chain.getValue();
-		else in_chain=NULL;
+		else in_chain='\0';
 
 		if (nma.isSet()) {
 			in_nma=true;

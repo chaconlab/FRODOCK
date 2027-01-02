@@ -117,7 +117,7 @@ static float gaussian_superposition( Macromolecule *mol, Macromolecule *mol2, Ma
 	float conv = 1e-6; // convergence criteria
 	float delta = 1e6;
 	float score_old = 1e6;
-	float score;
+	float score = 1e6; // the first delta was computed from an unset score
 	double sum_w=0.0;
 	int num_atoms,num_res;
 	float rmsd_f;

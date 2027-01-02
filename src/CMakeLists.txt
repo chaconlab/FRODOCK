@@ -13,7 +13,7 @@
 if(FRODOCK_INTEL)
   set(_f_tools ${FD_ALL})
 else()
-  set(_f_tools ${FD_WARN} -O2 -U_FORTIFY_SOURCE -fno-omit-frame-pointer)
+  set(_f_tools ${FD_WARN} -O2 -fno-omit-frame-pointer)
 endif()
 frodock_lib(tools tools${_tst} libtools ${_f_tools})
 
@@ -36,8 +36,7 @@ frodock_lib(pdb pdb${_tst} libpdb ${_f_pdb} DEFINES VOLUME_INCLUDED)
 if(FRODOCK_INTEL)
   set(_f_pdb2 ${FD_ALL})
 else()
-  set(_f_pdb2 ${FD_WARN} -O2 -U_FORTIFY_SOURCE -g -fpermissive
-          -Wno-maybe-uninitialized -Wno-unused-but-set-variable)
+  set(_f_pdb2 ${FD_WARN} -O2 -g)
 endif()
 frodock_lib(pdb2 pdb2${_tst} libpdb ${_f_pdb2})
 
@@ -49,7 +48,7 @@ frodock_lib(pdb2 pdb2${_tst} libpdb ${_f_pdb2})
 if(FRODOCK_INTEL)
   set(_f_volume ${FD_ALL} ${FD_MKL})
 else()
-  set(_f_volume ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g -fpermissive -fPIC)
+  set(_f_volume ${FD_WARN} -O3 -g -fPIC)
 endif()
 frodock_lib(volume volume${_tst} libvolume ${_f_volume})
 # volume/include/floatops.h and frm/include/Correlation.h include fftw3.h, and
@@ -61,7 +60,7 @@ target_include_directories(volume PUBLIC ${FFTW3F_INCLUDE_DIR})
 if(FRODOCK_INTEL)
   set(_f_frm ${FD_ALL})
 else()
-  set(_f_frm -Wall -O2 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+  set(_f_frm -Wall -Wextra -O2 -g -fno-omit-frame-pointer)
 endif()
 frodock_lib(frm frm${_tst} libfrm ${_f_frm}
             DEFINES VOLUME_INCLUDED PDB_INCLUDED)
@@ -76,7 +75,7 @@ target_include_directories(frm PUBLIC ${FFTW3F_INCLUDE_DIR})
 if(FRODOCK_INTEL)
   set(_f_bessel ${FD_ALL} -fp-model=precise)
 else()
-  set(_f_bessel ${FD_WARN} -O2 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+  set(_f_bessel ${FD_WARN} -O2 -g -fno-omit-frame-pointer)
 endif()
 frodock_lib(bessel bessel${_tst} libbessel ${_f_bessel})
 
@@ -85,7 +84,7 @@ frodock_lib(bessel bessel${_tst} libbessel ${_f_bessel})
 if(FRODOCK_INTEL)
   set(_f_frodocklib ${FD_ALL})
 else()
-  set(_f_frodocklib ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g -fpermissive)
+  set(_f_frodocklib ${FD_WARN} -O3 -g)
 endif()
 frodock_lib(frodocklib frodock${_tst} libfrodock ${_f_frodocklib} DEFINES VOLUME_INCLUDED)
 
@@ -94,7 +93,7 @@ frodock_lib(frodocklib frodock${_tst} libfrodock ${_f_frodocklib} DEFINES VOLUME
 if(FRODOCK_INTEL)
   set(_f_fcl ${FD_ALL})
 else()
-  set(_f_fcl ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g)
+  set(_f_fcl ${FD_WARN} -O3 -g)
 endif()
 frodock_lib(frodockclusterlib frodockcluster${_tst} libfrodockcluster ${_f_fcl})
 
@@ -103,7 +102,7 @@ frodock_lib(frodockclusterlib frodockcluster${_tst} libfrodockcluster ${_f_fcl})
 if(FRODOCK_INTEL)
   set(_f_pp ${FD_ALL})
 else()
-  set(_f_pp ${FD_WARN} -O2 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+  set(_f_pp ${FD_WARN} -O2 -g -fno-omit-frame-pointer)
 endif()
 frodock_lib(protprot protprot${_tst} libprotprot ${_f_pp} DEFINES VOLUME_INCLUDED)
 
@@ -112,7 +111,7 @@ frodock_lib(protprot protprot${_tst} libprotprot ${_f_pp} DEFINES VOLUME_INCLUDE
 if(FRODOCK_INTEL)
   set(_f_sas ${FD_ALL})
 else()
-  set(_f_sas ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g -fno-omit-frame-pointer)
+  set(_f_sas ${FD_WARN} -O3 -g -fno-omit-frame-pointer)
 endif()
 frodock_lib(sas sas${_tst} libsas ${_f_sas})
 
@@ -140,7 +139,7 @@ frodock_exe(frodock frodock${_tst} ${SRC}/frodock/frodock.cpp ${_f_frodock}
 if(FRODOCK_INTEL)
   set(_f_grid ${FD_ALL})
 else()
-  set(_f_grid ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g)
+  set(_f_grid ${FD_WARN} -O3 -g)
 endif()
 frodock_exe(frodockgrid frodockgrid${_tst} ${SRC}/frodockgrid/frodockgrid.cpp ${_f_grid}
   DEFINES VOLUME_INCLUDED
@@ -162,7 +161,7 @@ frodock_exe(frodockonstraints frodockonstraints${_tst} ${SRC}/frodockonstraint/f
 if(FRODOCK_INTEL)
   set(_f_fcl_exe ${FD_ALL})
 else()
-  set(_f_fcl_exe ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g)
+  set(_f_fcl_exe ${FD_WARN} -O3 -g)
 endif()
 frodock_exe(frodockcluster frodockcluster${_tst} ${SRC}/frodockcluster/frodockcluster.cpp ${_f_fcl_exe}
   LINK frodockclusterlib pdb2 tools)
@@ -180,7 +179,7 @@ frodock_exe(frodockview frodockview${_tst} ${SRC}/frodockview/frodockview.cpp ${
 if(FRODOCK_INTEL)
   set(_f_chk ${FD_ALL})
 else()
-  set(_f_chk ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g -fpermissive)
+  set(_f_chk ${FD_WARN} -O3 -g)
 endif()
 frodock_exe(frodockcheck frodockcheck${_tst} ${SRC}/frodockcheck/frodockcheck.cpp ${_f_chk}
   LINK pdb2 tools)
@@ -192,7 +191,7 @@ frodock_exe(frodockcheck frodockcheck${_tst} ${SRC}/frodockcheck/frodockcheck.cp
 if(FRODOCK_INTEL)
   set(_f_p2v ${FD_ALL} ${FD_MKL})
 else()
-  set(_f_p2v ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g)
+  set(_f_p2v ${FD_WARN} -O3 -g)
 endif()
 frodock_exe(pdb2vol pdb2vol${_tst} ${CHACONLIB_APPS}/pdb2vol/pdb2vol.cpp ${_f_p2v}
   DEFINES VOLUME_INCLUDED
@@ -203,7 +202,7 @@ frodock_exe(pdb2vol pdb2vol${_tst} ${CHACONLIB_APPS}/pdb2vol/pdb2vol.cpp ${_f_p2
 if(FRODOCK_INTEL)
   set(_f_rmsd ${FD_ALL})
 else()
-  set(_f_rmsd ${FD_WARN} -O3 -U_FORTIFY_SOURCE -g -fpermissive)
+  set(_f_rmsd ${FD_WARN} -O3 -g)
 endif()
 frodock_exe(rmsd rmsd${_tst} ${SRC}/rmsd/rmsd.cpp ${_f_rmsd}
   LINK pdb2 tools)
@@ -243,7 +242,7 @@ if(FRODOCK_MPI)
   if(FRODOCK_INTEL)
     set(_f_fmdl ${FD_ALL})
   else()
-    set(_f_fmdl -Wall -O3 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+    set(_f_fmdl -Wall -Wextra -O3 -g -fno-omit-frame-pointer)
   endif()
   frodock_lib(frodockmpilib frodock_mpi${_tst} libfrodock ${_f_fmdl}
               DEFINES VOLUME_INCLUDED MPI_RELEASE)
@@ -254,7 +253,7 @@ if(FRODOCK_MPI)
   if(FRODOCK_INTEL)
     set(_f_ppm ${FD_ALL})
   else()
-    set(_f_ppm -Wall -O3 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+    set(_f_ppm -Wall -Wextra -O3 -g -fno-omit-frame-pointer)
   endif()
   frodock_lib(protprotmpilib protprot_mpi${_tst} libprotprot ${_f_ppm}
               DEFINES VOLUME_INCLUDED MPI_RELEASE)
@@ -266,7 +265,7 @@ if(FRODOCK_MPI)
     set(_f_fdm ${FD_ALL} ${FD_MKL_PAR})
   else()
     # bare -Wall: the old frodock MPI compile had no -fmessage-length=0
-    set(_f_fdm -Wall -O3 -U_FORTIFY_SOURCE -g -fpermissive -fno-omit-frame-pointer)
+    set(_f_fdm -Wall -Wextra -O3 -g -fno-omit-frame-pointer)
   endif()
   frodock_exe(frodock_mpi frodock_mpi${_tst} ${SRC}/frodock/frodock.cpp ${_f_fdm}
     DEFINES VOLUME_INCLUDED

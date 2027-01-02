@@ -126,3 +126,10 @@ solutions, on which `frodrugview` stopped with "Ranges out of bounds".
 
 Fixed at the owner's request with `initPeak=0`. The g++ output does not change (301 golden lines
 match) and the icpx build now writes the same solutions as g++, within rounding.
+
+## 7. `frodockview` on a data file with no solution (`src/frodockview/frodockview.cpp`)
+
+It reads the first solution to take the maximum score and did not check the read. With no
+solution (`dock_1wej` in the golden suite) `max_value` comes from a buffer that was never filled,
+and the program goes on. The read is still unchecked there (2027-01-02), so the golden output stays
+as it was; every other read of the file stops the program if the file is short.

@@ -8,11 +8,12 @@
 #include "libpdb/include/pdbIter.h"
 #include <libtools/include/split.h>
 #include "libtools/include/timer.h"
+#include <libtools/include/checked_io.h>
 
 using namespace TCLAP;
 using namespace std;
 
-char in_r1[256],in_r2[256],in_l1[256],in_l2[256],in_data[256],in_dataK[256], in_multiple[256],in_output[256];
+char in_r1[256],in_r2[256],in_l1[256],in_l2[256],in_data[256],in_dataK[256+32], in_multiple[256],in_output[256];
 bool in_mult=true;
 bool in_number,in_fnat,in_sfnat,in_pdb, in_old;
 int in_points;
@@ -26,17 +27,17 @@ static int skip_kpairs_header(FILE *f)
 	int dumpI;
 	char line[70];
 	for(int i=0;i<14;i++) {
-		fgets( line, 70, f );
+		chacon::gets_exact( line, 70, f , "skip_kpairs_header");
 
 	}
 	sscanf(line,"#Nquery:     %d \n",&dumpI);
-	fgets( line, 70, f );
+	chacon::gets_exact( line, 70, f , "skip_kpairs_header");
 	sscanf(line,"#Ntarget:     %d \n",&dumpI);
-	fgets( line, 70, f );
-	fgets( line, 70, f );
+	chacon::gets_exact( line, 70, f , "skip_kpairs_header");
+	chacon::gets_exact( line, 70, f , "skip_kpairs_header");
 	sscanf(line,"#Ncolumns:     %d \n",&dumpI);
 	for(int i=0;i<23;i++) {
-		fgets( line, 70, f );
+		chacon::gets_exact( line, 70, f , "skip_kpairs_header");
 	}
 	return dumpI;
 }
@@ -182,8 +183,8 @@ static void read_kpairs_conditions(char letter, int row, Macromolecule *boundMol
 
 	for(int i=0;i<dumpI;i++) {
 
-		fscanf(f,"%d %f %f %f %d %s %s %s\n",&pOs, &distP, &dumpf1, &dumpf2,
-				&Seg, &string1, &string2, &string3);
+		chacon::scan_exact(fscanf(f,"%d %f %f %f %d %9s %9s %1s\n",&pOs, &distP, &dumpf1, &dumpf2,
+				&Seg, string1, string2, string3), 8, "read_kpairs_conditions");
 
 		if (parse_chain_residue(string1, ChainB, pOsB))
 			*sel_Ch = find_chain_of_residue(iter_ch, ChainB.c_str(), pOsB);
@@ -278,8 +279,8 @@ static void write_evaluated_solutions(Macromolecule *l1_ca, Macromolecule *l2_ca
 		exit(1);
 	}
 
-	fread(&npeaksTotal,  sizeof(int),  1, f);
-	if (in_old) {fread(&center[0],  sizeof(float),  3, f);
+	chacon::read_exact(&npeaksTotal,  sizeof(int),  1, f, "write_evaluated_solutions");
+	if (in_old) {chacon::read_exact(&center[0],  sizeof(float),  3, f, "write_evaluated_solutions");
 	fprintf(stderr," Read  Lig center: %f %f %f Peaks %d\n", center[0],center[1],center[2], npeaksTotal);
 	}
 	if (npeaksTotal>in_points) {
@@ -315,7 +316,7 @@ static void write_evaluated_solutions(Macromolecule *l1_ca, Macromolecule *l2_ca
 
 		if(in_mult)
 		{
-			fread(solution,sizeof(float),7,f);
+			chacon::read_exact(solution,sizeof(float),7,f, "write_evaluated_solutions");
 
 			euler[0]=solution[0]*(3.1415297/180.0);
 			euler[1]=solution[1]*(3.1415297/180.0);

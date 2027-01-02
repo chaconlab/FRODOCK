@@ -73,7 +73,7 @@ rm -rf build                                  # clean: remove the build tree
 | `FRODOCK_MPI` | `OFF` | Also builds `frodock_mpi_gcc` and `frodockgrid_mpi_gcc`, and the MPI variants of `libfrodock` and `libprotprot`, defining `MPI_RELEASE` as the old `Release_MPI_*` configurations did |
 | `FRODOCK_INTEL` | `OFF` | Builds with `icpx` and MKL and drops the `_gcc` suffix (`bin/frodock`, not `bin/frodock_gcc`). `libbessel` is compiled with `-fp-model=precise`; without it icpx gets the Legendre functions wrong and `frodock` returns wrong poses. The compiler picked before `project()` is checked again after it, so `FRODOCK_INTEL=ON` alongside a non-Intel `-DCMAKE_CXX_COMPILER` stops at configure time instead of applying Intel flags to a g++ compile |
 | `FRODOCK_USE_ENV_FLAGS` | `OFF` | With `OFF` the build unsets `CXXFLAGS`, `CFLAGS`, `CPPFLAGS` and `LDFLAGS` before `project()`, which is the only point where that still has an effect. **Conda hazard:** an active conda environment exports `-march=nocona` and `-rpath ...` without the user intending to change the build, and a flag like `-march=native` changes numerical output. Environment flags are used only when asked for with this option |
-| `FRODOCK_CHACONLIB_TAG` | `539136d` | The chaconlib commit the build fetches |
+| `FRODOCK_CHACONLIB_TAG` | `ef65f4c` | The chaconlib commit the build fetches |
 
 Static libraries are written to `<build>/lib`; the programs go to `bin/`, with the
 names they have always had.
