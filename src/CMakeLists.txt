@@ -280,3 +280,11 @@ if(FRODOCK_MPI)
     LINK sas volume pdb tools
     MPI)
 endif()
+
+# libpdb reads mmCIF and gzip files through chaconlib's libstructio (gemmi);
+# every libpdb target this build defines links it (chaconlib REFACTOR.md).
+foreach(_t pdb pdb2)
+  if(TARGET ${_t})
+    target_link_libraries(${_t} PUBLIC chacon::structio)
+  endif()
+endforeach()
